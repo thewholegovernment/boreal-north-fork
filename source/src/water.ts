@@ -18,6 +18,7 @@ import { height, river, width, surface, bank, pos } from "./land";
 import { stone, rocks } from "./stone";
 export const deck = (x: number) =>
   0.925 + 0.18 * Math.sin(((x - 0.8) * Math.PI) / 8.4);
+export let riverDetail: (low: boolean) => void;
 export function water() {
   const g = new T.PlaneGeometry(1, 1, 64, 900),
     p = g.attributes.position,
@@ -63,7 +64,26 @@ export function water() {
  `,
       );
   };
-  const mesh = new T.Mesh(g, mat);
+  const mesh = new T.Mesh<T.BufferGeometry>(g, mat);
+  // Reuse the full grid around the lip. Elsewhere, sample alternate
+  // rows and every fourth cross-section point at reduced resolution.
+  const lean = new T.BufferGeometry();
+  for (const [name, attr] of Object.entries(g.attributes))
+    lean.setAttribute(name, attr);
+  const faces: number[] = [];
+  for (let row = 0; row < 900;) {
+    const next = row + (row >= 604 && row < 620 ? 1 : 2);
+    for (let i = 0; i < 64; i += 4) {
+      const a = row * 65 + i,
+        b = next * 65 + i;
+      faces.push(a, b, a + 4, b, b + 4, a + 4);
+    }
+    row = next;
+  }
+  lean.setIndex(faces);
+  riverDetail = (low) => {
+    mesh.geometry = low ? lean : g;
+  };
   mesh.receiveShadow = true;
   world.add(mesh);
   const b = new Batch(),

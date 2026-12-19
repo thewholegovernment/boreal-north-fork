@@ -157,6 +157,7 @@ function grow(type: Species) {
         );
       }
   }
+  const trunkVertices = wood.p.length / 3;
   const base = new C(
     white
       ? 0xdda745
@@ -226,7 +227,9 @@ function grow(type: Species) {
       );
     }
   }
-  wood.mesh(tree);
+  wood.mesh(tree).geometry.userData.stemLength = dead
+    ? wood.p.length / 3
+    : trunkVertices;
   if (!dead) crown.mesh(tree);
   return tree;
 }
@@ -253,6 +256,10 @@ export function stand(type: Species, points: number[][]) {
 const stands = new Map<T.BufferGeometry, { mesh: T.Mesh; trees: T.Group[] }>();
 const groups: { mesh: T.InstancedMesh; trees: T.Group[]; sphere: T.Sphere }[] =
   [];
+const switches: ((low: boolean) => void)[] = [];
+export function treeDetail(low: boolean) {
+  for (const update of switches) update(low);
+}
 export function batchTrees() {
   for (const { mesh, trees } of stands.values()) {
     const inst = new T.InstancedMesh(
@@ -260,6 +267,21 @@ export function batchTrees() {
       mesh.material,
       trees.length,
     );
+    // The lower profile draws the same crowns. Drop small twigs and end caps
+    // inside the boughs, retaining the roots, bole and bare snag branches.
+    const stem = mesh.geometry.userData.stemLength;
+    if (stem) {
+      const index: number[] = [];
+      for (let i = 0; i < stem; i += 12)
+        index.push(i, i + 1, i + 2, i + 3, i + 4, i + 5);
+      const lean = new T.BufferGeometry();
+      for (const [k, attr] of Object.entries(mesh.geometry.attributes))
+        lean.setAttribute(k, attr);
+      lean.setIndex(index);
+      switches.push((low) => {
+        inst.geometry = low ? lean : mesh.geometry;
+      });
+    }
     inst.castShadow = inst.receiveShadow = true;
     inst.frustumCulled = false;
     trees.forEach((t, i) => {

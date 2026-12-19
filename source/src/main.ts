@@ -16,7 +16,10 @@ function resize() {
   camera.bottom = -(camera.top = size / 2);
   camera.updateProjectionMatrix();
 }
-onresize = resize;
+onresize = () => {
+  resize();
+  resolution(fast);
+};
 resize();
 const sky = new T.HemisphereLight(0xc2dbff, 0xb1b0d2, 1.59),
   sun = new T.DirectionalLight(0xffe0ad, 3.75);
@@ -38,7 +41,7 @@ world.background = new C(0xc5c9b0);
 world.fog = new T.Fog(0xd4dacb, 47, 88);
 
 import { home, grove, tools } from "./home";
-import { water, cascade } from "./water";
+import { water, cascade, riverDetail } from "./water";
 import { valley, mill } from "./valley";
 home();
 grove();
@@ -55,7 +58,7 @@ import { hero, keys, walk, traveler, ground, pass } from "./walk";
 import { air, breeze } from "./air";
 import { extras } from "./floor";
 import { glow } from "./home";
-import { batchTrees, cull, perimeter } from "./forest";
+import { batchTrees, cull, perimeter, treeDetail } from "./forest";
 traveler();
 air();
 perimeter();
@@ -114,14 +117,10 @@ function tick(time: number) {
 }
 function quality(low: boolean) {
   fast = low;
+  treeDetail(low);
+  riverDetail(low);
   extras.visible = !low;
-  r.setPixelRatio(
-    Math.min(
-      devicePixelRatio,
-      low ? 0.74 : 1.5,
-      Math.sqrt((low ? 840000 : 2500000) / (innerWidth * innerHeight)),
-    ),
-  );
+  resolution(low);
   const n = low ? 1024 : 3072;
   sun.shadow.mapSize.set(n, n);
   sun.shadow.map?.dispose();
@@ -141,7 +140,7 @@ onkeydown = (e) => {
   if (e.code === "Equal") zoom(-1);
   if (e.code === "Minus") zoom(1);
 };
-quality(false);
+quality(new URLSearchParams(location.search).has("performance"));
 evening(false);
 tick(0);
 const views: Record<string, number[]> = {
@@ -175,3 +174,13 @@ if (review)
       return [r.info.render.calls, r.info.render.triangles];
     },
   });
+
+function resolution(low: boolean) {
+  r.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      low ? 0.74 : 1.5,
+      Math.sqrt((low ? 840000 : 2500000) / (innerWidth * innerHeight)),
+    ),
+  );
+}

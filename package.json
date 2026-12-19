@@ -1,0 +1,19 @@
+{
+  "name": "boreal-north-fork",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.175.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.175.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.4.1",
+    "prettier": "^3.5.3"
+  }
+}

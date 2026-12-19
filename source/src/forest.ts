@@ -1,6 +1,8 @@
 import * as T from "three";
 import {
   world,
+  bases,
+  timber,
   V,
   P,
   C,
@@ -96,7 +98,13 @@ export function motion(m: T.MeshLambertMaterial, sway: number, cut = true) {
  local=instanceMatrix*local;
  #endif
  wp=(modelMatrix*local).xyz;
- transformed.x+=${sway.toFixed(3)}*uv.y*(sin(t*1.43+wp.x*.59+wp.z*.38)+.45*sin(t*2.5+wp.z));`,
+ float gust=.13+.87*smoothstep(-.6,.84,sin(t*.51-wp.x*.24-wp.z*.063));
+ float sway=${sway.toFixed(3)}*uv.y*gust*(.52+sin(t*1.43-wp.x*.59-wp.z*.38)+.35*sin(t*2.5+wp.z+wp.y));
+ #ifdef USE_INSTANCING
+ transformed.xz+=sway*normalize(vec2(instanceMatrix[0].x,instanceMatrix[2].x));
+ #else
+ transformed.x+=sway;
+ #endif`,
       );
     if (cut)
       s.fragmentShader =
@@ -114,7 +122,7 @@ export function motion(m: T.MeshLambertMaterial, sway: number, cut = true) {
 }
 const needles = motion(spray(false), 0.085),
   leaves = motion(spray(true), 0.12);
-const trunk = motion(paint(), 0);
+const trunk = motion(paint(timber.map), 0);
 type Species = "fir" | "pine" | "birch" | "maple" | "snag" | "young";
 const pool = new Map<string, T.Group>();
 function grow(type: Species) {
@@ -134,11 +142,18 @@ function grow(type: Species) {
       new V(lean * t * t + sin(6 * t) * R, t * H, 0.23 * sin(4 * t));
   for (let i = 0; i < 10; i++) {
     let t = i / 10;
-    wood.beam(at(t), at(t + 0.101), R * (1 - t), R * (0.91 - t), bark, 8);
-    let a = i * 2.4;
+    wood.beam(
+      at(t),
+      at(t + 0.101),
+      R * (i ? 1 - t : 1.44),
+      R * (0.91 - t),
+      bark,
+      8,
+    );
+    let a = i * 2.4 + sin(i * 19 + lean) * 0.35;
     wood.beam(
       at(0.065),
-      new V(cos(a) * R * 3, -0.12, sin(a) * R * 3),
+      new V(cos(a) * R * (3 + cos(a)), -0.15, sin(a) * R * (3 + sin(a))),
       R * 0.61,
       0.018,
       bark,
@@ -180,18 +195,25 @@ function grow(type: Species) {
             ? 0.42 + 0.565 * k
             : 0.11 + 0.88 * k;
     let a = i * 2.399 + rnd(-0.34, 0.34),
-      dir = new V(cos(a), 0, sin(a)),
-      side = new V(-sin(a), 0, cos(a));
+      drift = sin(i * 7.16 + lean * 17),
+      angle = broad ? a + drift * 0.96 + sin(i * 4.2) * 0.53 : a,
+      dir = new V(cos(angle), 0, sin(angle)),
+      side = new V(-sin(angle), 0, cos(angle));
     let length =
       H *
       (broad ? 0.26 : pine ? 0.205 : 0.245) *
       Math.pow(1 - k, 0.54) *
       rnd(0.56, 1.24);
+    if (broad) length *= 1 + 0.23 * drift + 0.14 * cos(angle + lean);
     const root = at(t),
       elbow = root.clone().addScaledVector(dir, length * 0.54);
     elbow.y += length * (broad ? 0.53 : pine ? 0.01 : -0.16);
     const tip = elbow.clone().addScaledVector(dir, length * 0.46);
     tip.y += length * rnd(broad ? 0.4 : 0, broad ? 1 : 0.32);
+    if (broad) {
+      tip.addScaledVector(side, length * 0.43 * sin(i + lean));
+      tip.y += 0.37 * drift;
+    }
     wood.beam(root, elbow, R * 0.28 * (1 - k * 0.8), 0.028, bark, 5);
     wood.beam(elbow, tip, 0.034, 0.008, bark, 4);
     if (dead) continue;
@@ -205,6 +227,11 @@ function grow(type: Species) {
         .multiplyScalar(rnd(0.36, 1))
         .addScaledVector(side, s * rnd(0.12, 0.95));
       axis.y = broad ? rnd(-0.64, 1.5) : rnd(-0.6, 0.42);
+      if (broad) {
+        axis.addScaledVector(dir, -0.47 + 0.31 * drift);
+        axis.y += 0.23;
+        reach *= 0.94 + 0.14 * sin(i * 4.19 + lean);
+      }
       axis.normalize();
       const across = axis
         .clone()
@@ -218,6 +245,10 @@ function grow(type: Species) {
         .clone()
         .lerp(new C(broad ? 0xffda62 : 0xaac460), rnd(0, 0.23) * k)
         .multiplyScalar((0.61 + k * 0.78) * rnd(0.71, 1.38));
+      if (broad) {
+        color.multiplyScalar(1 + 0.086 * drift);
+        if ((drift < -0.77 && j % 3 === 2) || (i === 2 && lean < 0)) continue;
+      } else if ((pine || !young) && k < 0.22 && drift < -0.57) continue;
       crown.quad(
         start.clone().sub(across),
         start.clone().add(across),
@@ -238,6 +269,7 @@ export function stand(type: Species, points: number[][]) {
     const key = type + (i % 3);
     if (!pool.has(key)) pool.set(key, grow(type));
     const tree = pool.get(key)!.clone();
+    bases.push({ x, z, s, broad: type === "maple" || type === "birch" });
     tree.position.copy(pos(x, z, -0.08));
     tree.rotation.y = rnd(0, tau);
     tree.scale.setScalar(s);
@@ -277,7 +309,11 @@ export function batchTrees() {
       const lean = new T.BufferGeometry();
       for (const [k, attr] of Object.entries(mesh.geometry.attributes))
         lean.setAttribute(k, attr);
-      lean.setIndex(index);
+      lean.setIndex(index.slice());
+      // Branch cylinder ends are buried in joints or thinner than a pixel.
+      for (let i = stem; i < mesh.geometry.attributes.position.count; i += 12)
+        index.push(i, i + 1, i + 2, i + 3, i + 4, i + 5);
+      mesh.geometry.setIndex(index);
       switches.push((low) => {
         inst.geometry = low ? lean : mesh.geometry;
       });

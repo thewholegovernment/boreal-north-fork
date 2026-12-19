@@ -1,3 +1,4 @@
+import { granite } from "./weathering";
 import * as T from "three";
 import {
   world,
@@ -20,7 +21,7 @@ export const deck = (x: number) =>
   0.925 + 0.18 * Math.sin(((x - 0.8) * Math.PI) / 8.4);
 export let riverDetail: (low: boolean) => void;
 export function water() {
-  const g = new T.PlaneGeometry(1, 1, 64, 900),
+  const g = new T.PlaneGeometry(1, 1, 32, 900),
     p = g.attributes.position,
     colors = [];
   for (let i = 0; i < p.count; i++) {
@@ -29,8 +30,8 @@ export function water() {
       x = river(z) + a * (width(z) + 0.55);
     let y = surface(z);
     const c = new C(0x1b5862)
-      .lerp(new C(0x8ac4a4), clamp(1 + bank(x, z) * 0.87))
-      .lerp(new C(0x93bbb9), clamp(1.45 - Math.abs(z + 15.85) * 2));
+      .lerp(new C(0x8ac4a4), clamp(0.94 + bank(x, z) * 0.68))
+      .lerp(new C(0x528e86), clamp(1.45 - Math.abs(z + 15.85) * 2));
     p.setXYZ(i, x, y, z);
     colors.push(c.r, c.g, c.b);
   }
@@ -38,6 +39,8 @@ export function water() {
   g.computeVertexNormals();
   const mat = paint();
   mat.transparent = true;
+  // The water grid is one skin. Drawing both windings separately duplicates every submission.
+  mat.forceSinglePass = true;
   mat.opacity = 0.87;
   mat.depthWrite = false;
   mat.onBeforeCompile = (s) => {
@@ -54,29 +57,37 @@ export function water() {
         "#include <color_fragment>",
         `#include <color_fragment>
  float x=coord.x,z=coord.z;
+ if(z > -16.31 && z < -15.81)discard;
+ float shallow=smoothstep(.12,.52,diffuseColor.g);
  float swift=1.-smoothstep(.3,1.1,abs(z+16.));
- float u=z-t*.65-coord.y-t*swift*1.9;
+ float u=z-t*.61-coord.y+.145*sin(x+z*.87-t*.83)+.074*sin(2.*x-t*1.42);
+ float impact=length((coord.xz-vec2(3.14,-14.96))*vec2(.58,1.));
+ float surf=1.-smoothstep(.31,1.65,impact);
+ diffuseColor.a-=.28*shallow;
+ diffuseColor.rgb+=shallow*vec3(.11,.042,.003)*(.5+.5*sin(2.*x+z));
+ diffuseColor.rgb+=vec3(.42,.51,.43)*surf*(.62+.24*sin(impact*19.-t*4.+sin(x*7.)));
+
  float w=sin(4.*x+u*9.)*.3+sin(x*1.35-u*7.+sin(u*6.))*.55+sin(x*12.+u*23.)*.15;
  float ripple=sin(x*3.+u*27.+w*4.)*.3+sin(u*13.+w*3.)*.5+w*.3;
  float glint=smoothstep(.69,.95,ripple);
  diffuseColor.rgb*=.85+.12*w+.06*ripple+.12*sin(x+z*.72+w);
- diffuseColor.rgb+=vec3(.64,.83,.88)*(.36*glint+swift*(.17+.09*sin(24.*x+sin(x*5.+t)+u)) +.09*smoothstep(.5,1.,sin(x*1.8+.4*z+w)));
+ diffuseColor.rgb+=vec3(.64,.83,.88)*(.33*glint*(1.-.54*swift)+swift*(.17+.09*sin(24.*x+sin(x*5.+t)+u)) +.09*smoothstep(.5,1.,sin(x*1.8+.4*z+w)));
  `,
       );
   };
   const mesh = new T.Mesh<T.BufferGeometry>(g, mat);
   // Reuse the full grid around the lip. Elsewhere, sample alternate
-  // rows and every fourth cross-section point at reduced resolution.
+  // rows and every other cross-section point at reduced resolution.
   const lean = new T.BufferGeometry();
   for (const [name, attr] of Object.entries(g.attributes))
     lean.setAttribute(name, attr);
   const faces: number[] = [];
   for (let row = 0; row < 900;) {
     const next = row + (row >= 604 && row < 620 ? 1 : 2);
-    for (let i = 0; i < 64; i += 4) {
-      const a = row * 65 + i,
-        b = next * 65 + i;
-      faces.push(a, b, a + 4, b, b + 4, a + 4);
+    for (let i = 0; i < 32; i += 2) {
+      const a = row * 33 + i,
+        b = next * 33 + i;
+      faces.push(a, b, a + 2, b, b + 2, a + 2);
     }
     row = next;
   }
@@ -86,7 +97,7 @@ export function water() {
   };
   mesh.receiveShadow = true;
   world.add(mesh);
-  const b = new Batch(),
+  const b = new Batch(granite),
     reed = new Batch();
   for (let [z, sign, count] of [
     [-18, -1, 14],
@@ -129,11 +140,6 @@ export function water() {
         );
       }
     }
-  }
-  for (let i = 0; i < 105; i++) {
-    const z = rnd(-15.77, -14.95),
-      x = river(-16) + rnd(-1.78, 1.78);
-    stone(b, x, 0.18, z, 0.43, 0.18, 0.46, 0xd0ecdf);
   }
   b.mesh();
   reed.mesh();
@@ -194,15 +200,23 @@ function bridge() {
       x,
       y - 0.067,
       5 + rnd(-0.06, 0.06),
-      0.271,
+      rnd(0.254, 0.276),
       0.132,
       rnd(1.98, 2.24),
-      [0x976841, 0x74513b, 0x988064, 0xb78250][i % 4],
+      [0x976841, 0x74513b, 0x988064, 0xb78250][Math.floor(rnd(0, 4))],
       rnd(-0.025, 0.025),
       rnd(-0.018, 0.018),
     );
     for (let s of [-1, 1])
-      b.box(x, y + 0.01, 5 + s * 0.69, 0.044, 0.026, 0.045, 0x352921);
+      b.box(
+        x + rnd(-0.049, 0.049),
+        y + 0.01,
+        5 + s * rnd(0.658, 0.743),
+        0.044,
+        0.026,
+        0.045,
+        0x352921,
+      );
   }
   b.mesh();
 }
@@ -216,67 +230,91 @@ export function cascade() {
   sheets.onBeforeCompile = (s) => {
     s.uniforms.time = clock;
     s.vertexShader =
-      "varying vec3 waterPos;uniform float time;\n" +
+      "varying vec2 flowUV;varying vec3 waterPos;uniform float time;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
- waterPos=position;
+ waterPos=position;flowUV=uv;
  transformed.z+=.036*sin(8.*position.x+time*5.-position.y*3.);
  `,
       );
     s.fragmentShader =
-      "varying vec3 waterPos;uniform float time;\n" +
+      "varying vec2 flowUV;varying vec3 waterPos;uniform float time;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
  float x=waterPos.x,y=waterPos.y;
- float l=sin(47.*x+sin(7.*x+time+y))*.17+.12*cos(12.*x);
- float line=sin(y*5.+time*10.+7.*x+sin(x*20.));
- diffuseColor.a=clamp(.45+l+.23*line,.1,.89);
- diffuseColor.rgb+=.16*line+.23;
+ float fall=sqrt(max(.0,(3.21-y)*.31));
+ float phase=fall*18.-time*(8.+.65*sin(6.*x));
+ float strand=sin(x*41.+.7*sin(x*18.+phase))*.14+.12*cos(16.*x);
+ float line=sin(phase+7.*x+sin(x*21.));
+ float edge=smoothstep(.0,.16,min(flowUV.x,1.-flowUV.x));
+ diffuseColor.a=clamp(.57+strand+.18*line,.12,.92)*(.53+.47*edge);
+ diffuseColor.rgb+=.087*line+.13+.07*fall;
  `,
       );
   };
   const b = new Batch(sheets),
-    spray = new Batch(),
-    ledge = new Batch();
-  for (let i = 0; i < 24; i++) {
-    let x = 1.45 + i * 0.15,
-      w = rnd(0.13, 0.32),
-      speed = rnd(0.93, 1.54);
-    const p = (u: number, t: number) =>
-      new V(
-        x + u * w + (0.095 * sin(x * 11) + 0.18 * (u - 0.5)) * t,
-        3.18 - 3.04 * t * t,
-        -16.29 + t * speed,
-      );
-    const color = new C(i % 4 === 0 ? 0x82bcb4 : 0xc8e1d9);
-    for (let j = 0; j < 10; j++)
-      b.quad(
-        p(0, j / 10),
-        p(1, j / 10),
-        p(1, (j + 1) / 10),
-        p(0, (j + 1) / 10),
-        color,
-      );
-    for (let j = 0; j < 5; j++) {
-      const z = rnd(-15.44, -14.29);
-      stone(
-        spray,
-        x,
-        0.171,
-        z,
-        rnd(0.14, 0.52),
-        0.09,
-        rnd(0.29, 0.85),
-        0xc6e7df,
-      );
+    ledge = new Batch(granite);
+  // A wet sill behind the streams, split by two teeth at the lip.
+  for (const [x, y, z, w, h, d] of [
+    [3.2, 1.37, -16.42, 4.65, 3.29, 1.06],
+    [2.08, 2.54, -16.23, 1.03, 1.79, 1.31],
+    [3.94, 2.35, -16.26, 1.12, 2.08, 1.48],
+    [4.05, 0.81, -15.69, 1.23, 1.97, 1.42],
+    [1.84, 0.39, -15.16, 1.25, 1.26, 1.24],
+    [4.78, 0.17, -14.98, 1.36, 0.97, 1.55],
+  ])
+    stone(ledge, x, y, z, w, h, d, 0x465854);
+  for (const [start, span, count, throwZ] of [
+    [1.51, 0.48, 3, 1.04],
+    [2.34, 1.4, 8, 1.63],
+    [4.16, 0.68, 4, 1.19],
+    [4.98, 0.18, 2, 0.98],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const x = start + (i * span) / count,
+        w = (span / count) * rnd(1.02, 1.51),
+        speed = throwZ + rnd(-0.21, 0.24),
+        lip = -16.42 + 0.117 * sin(4 * x),
+        deflect = rnd(-0.12, 0.13);
+      const p = (u: number, t: number) =>
+        new V(
+          x + u * w + (deflect + 0.097 * (u - 0.5)) * t,
+          3.172 + 0.018 * sin(x * 9) - 3.09 * t * t,
+          lip + speed * t + 0.045 * sin(t * 7 + x),
+        );
+      const color = new C(i % 3 ? 0xc0dbd3 : 0x639e9b);
+      for (let j = 0; j < 12; j++)
+        b.quad(
+          p(0, j / 12),
+          p(1, j / 12),
+          p(1, (j + 1) / 12),
+          p(0, (j + 1) / 12),
+          color,
+        );
     }
   }
+  for (let i = 0; i < 4; i++) {
+    const p = (u: number, t: number) =>
+      new V(
+        4.06 + i * 0.11 + u * 0.135 - 0.36 * t,
+        1.28 - 1.17 * t * t,
+        -15.43 + t * (0.95 + i * 0.046),
+      );
+    for (let j = 0; j < 6; j++)
+      b.quad(
+        p(0, j / 6),
+        p(1, j / 6),
+        p(1, (j + 1) / 6),
+        p(0, (j + 1) / 6),
+        new C(0xa3d8cc),
+      );
+  }
   b.mesh(world, false).renderOrder = 2;
-  spray.mesh(world, false);
   const ripple = paint();
   ripple.transparent = true;
+  ripple.forceSinglePass = true;
   ripple.depthWrite = false;
   ripple.onBeforeCompile = (s) => {
     s.uniforms.time = clock;
@@ -291,7 +329,7 @@ export function cascade() {
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
- diffuseColor.a=.28+.25*sin(coord.z*9.+coord.x*5.-time*3.);diffuseColor.rgb+=.12;`,
+ diffuseColor.a=.24+.21*sin(coord.z*8.+coord.x*3.-time*2.46);diffuseColor.rgb+=.12;`,
       );
   };
   const rings = new Batch(ripple);
@@ -320,7 +358,7 @@ export function cascade() {
         new V(
           x + cos(i * 0.27 + j * 2 + x) * (radius + d),
           y + 0.032,
-          z + 1.32 * sin(i * 0.27 + j * 2 + x) * (radius + d),
+          z + j * 0.31 + 1.32 * sin(i * 0.27 + j * 2 + x) * (radius + d),
         );
       for (let i = 0; i < (j ? 6 : 10); i++)
         rings.quad(
@@ -332,6 +370,20 @@ export function cascade() {
         );
     }
   }
+  for (let j = 0; j < 86; j++) {
+    const x = rnd(1.44, 4.92),
+      z = -15.18 + rnd(-0.35, 0.67) + 0.22 * sin(4 * x);
+    const p = new V(x, surface(z) + rnd(0.02, 0.07), z),
+      a = new V(rnd(0.05, 0.23), 0, 0.024),
+      d = new V(0.02, 0, rnd(0.06, 0.26));
+    rings.quad(
+      p.clone().sub(a),
+      p.clone().add(d),
+      p.clone().add(a),
+      p.clone().sub(d),
+      new C(0xdeede0),
+    );
+  }
   rings.mesh(world, false).renderOrder = 1;
   for (const [x, z, h, w] of [
     [0.04, -15.8, 4.15, 3.21],
@@ -342,18 +394,18 @@ export function cascade() {
     [18.6, 9.6, 1.8, 2.73],
     [-17.9, 13.7, 1.19, 2.36],
   ]) {
-    for (let j = 0; j < 6; j++)
-      stone(
-        ledge,
-        x + 0.21 * sin(j * 9),
-        surface(z) + (h * (j + 0.35)) / 6,
-        z + 0.11 * cos(5 * j),
-        w * rnd(0.89, 1.31),
-        h * rnd(0.21, 0.38),
-        w * 0.91,
-        j % 2 ? 0x535965 : 0x697074,
-        j === 5,
-      );
+    const base = z < -14 ? 0.04 : height(x, z) - 0.24;
+    stone(ledge, x, base + h * 0.39, z, w, h * 1.09, w * 0.86, 0x676968);
+    stone(
+      ledge,
+      x - w * 0.26,
+      base + h * 0.18,
+      z + w * 0.24,
+      w * 0.63,
+      h * 0.68,
+      w * 0.54,
+      0x767571,
+    );
   }
   for (const [z, side] of [
     [-12, -1],
@@ -383,5 +435,13 @@ export function cascade() {
       );
     }
   }
+  // Exposed toes of the two cliff faces bridge the gap to the gravel.
+  for (const [x, y, z, w, h, d] of [
+    [0.17, 0.29, -14.04, 2.29, 1.28, 1.96],
+    [1.16, 0.21, -14.42, 1.16, 0.89, 1.44],
+    [5.38, 0.26, -13.75, 1.63, 1.08, 1.57],
+    [6.17, 0.82, -13.96, 1.58, 1.34, 1.43],
+  ])
+    stone(ledge, x, y, z, w, h, d, 0x67685d);
   ledge.mesh();
 }

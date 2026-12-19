@@ -1,12 +1,29 @@
 import * as T from "three";
-import { world, V, C, cos, sin, tau, rnd, Batch, paint, clamp } from "./art";
+import {
+  world,
+  bases,
+  V,
+  C,
+  cos,
+  sin,
+  tau,
+  rnd,
+  Batch,
+  paint,
+  clamp,
+} from "./art";
 import { pos, bank, path } from "./land";
 import { motion } from "./forest";
 export const extras = new T.Group();
+const patches: T.BufferGeometry[] = [];
+export function grassDetail(low: boolean) {
+  for (const patch of patches)
+    patch.setIndex(low ? patch.userData.sparse : null);
+}
 export function floor() {
   world.add(extras);
-  const grass = motion(paint(), 0.047, false);
-  grass.emissive.set(0x28260f);
+  const grass = motion(paint(), 0.034, false);
+  grass.emissive.set(0x130f06);
   for (let i = -4; i < 4; i++)
     for (let j = -4; j < 4; j++) {
       const g = new Batch(grass),
@@ -41,31 +58,70 @@ export function floor() {
           );
         }
         if (t < -0.12 || rnd() > patch * clamp(t + 0.33)) continue;
-        let h = rnd(0.19, 0.51) * (0.55 + patch * 0.65) * (b < 0.28 ? 1.7 : 1);
-        let base = new C(0x7c8b3e)
-          .lerp(new C(0xd5b95e), rnd(0.1, 0.85))
-          .multiplyScalar(rnd(0.58, 1.13));
-        for (let k = 0; k < 8; k++) {
-          // Split tussocks into bent blades, with wind only at the tips.
-          a += 2.4;
+        // Bent ribbons share a dark foot. Pressed patches lean with the trail.
+        if (Math.hypot(x + 6, z - 4.3) < 1.52) continue;
+        const flattened = clamp(0.5 * cos(x * 1.3 + z * 0.72) + 0.4 - t * 0.19);
+        const damp = b < 0.48,
+          dry = clamp(
+            0.42 +
+              0.32 * sin(0.91 * x - z) +
+              rnd(-0.19, 0.21) -
+              (damp ? 0.38 : 0),
+          );
+        if (t > 2.4 && patch < 0.62) continue;
+        const h = rnd(0.21, 0.48) * (0.57 + patch * 0.64) * (damp ? 1.54 : 1);
+        const base = new C(0x798a43)
+          .lerp(new C(0xc6a45b), dry)
+          .multiplyScalar(rnd(0.61, 1.03));
+        for (let k = 0; k < 4; k++) {
+          a += rnd(1.6, 2.8);
           const u = cos(a),
             v = sin(a),
-            r = rnd(0.01, 0.16);
-          const A = pos(x + u * r, z + v * r, -0.035);
-          let tip = A.clone().add(
-            new V(u * h * 0.47 + 0.06, h * rnd(0.42, 1.18), v * h * 0.46),
+            r = rnd(0.012, 0.112),
+            A = pos(x + u * r, z + v * r, -0.02);
+          const rise = h * rnd(0.61, 1.23) * (1 - 0.78 * flattened),
+            bend = h * rnd(0.35, 0.83);
+          const mid = A.clone().add(
+            new V(
+              u * bend * 0.29 + flattened * h * 0.4,
+              rise * 0.72,
+              v * bend * 0.23,
+            ),
           );
-          let side = new V(-v * 0.033, 0, u * 0.033);
-          g.tri(
-            A.clone().sub(side),
-            A.clone().add(side),
-            tip,
-            base.clone().multiplyScalar(rnd(0.73, 1.4)),
-            [0, 0, 1, 0, 0.5, 1],
+          const end = A.clone().add(
+            new V(
+              u * bend + 0.035 + flattened * h,
+              rise * rnd(0.79, 1.15),
+              v * bend,
+            ),
           );
+          const side = new V(-v, 0.04, u).multiplyScalar(
+            rnd(0.019, 0.047) * (damp ? 1.3 : 1),
+          );
+          const L = A.clone().sub(side),
+            R = A.clone().add(side);
+          side.multiplyScalar(0.69);
+          const M = mid.clone().sub(side),
+            N = mid.clone().add(side);
+          const col = base.clone().multiplyScalar(rnd(0.74, 1.18));
+          g.tri(L, R, N, col, [0, 0, 1, 0, 1, 0.32]);
+          g.tri(L, N, M, col, [0, 0, 1, 0.32, 0, 0.32]);
+          g.tri(M, N, end, col, [0, 0.32, 1, 0.32, 0.5, 1]);
+          for (let q = 1; q <= 9; q++) {
+            const tint = 0.38 + 0.77 * Math.sqrt(g.uv[g.uv.length - 2 * q + 1]);
+            for (let c = 0; c < 3; c++) g.c[g.c.length - 3 * q + c] *= tint;
+          }
         }
       }
-      if (g.p.length) g.mesh(world, false);
+      if (g.p.length) {
+        const geo = g.mesh(world, false).geometry;
+        // Keep three of each clump's four curved blades on smaller devices.
+        const sparse: number[] = [];
+        for (let i = 0; i < g.p.length / 3; i += 36)
+          for (let j = 0; j < 27; j++) sparse.push(i + j);
+        geo.userData.sparse = new T.Uint16BufferAttribute(sparse, 1);
+        patches.push(geo);
+      }
       if (l.p.length) l.mesh(extras, false);
     }
 }
@@ -151,6 +207,112 @@ export function understory() {
           );
         }
       }
+    }
+  }
+  // Fruiting canes in sunny gaps, mushrooms in the shade of fallen wood.
+  for (const [x, z] of [
+    [-14.5, 6.1],
+    [6.46, 10.37],
+    [9.4, 3.6],
+    [16, 13],
+    [18, -3.6],
+  ]) {
+    for (let j = 0; j < 13; j++) {
+      const a = j * 2.39,
+        root = pos(x + cos(a) * 0.42, z + sin(a) * 0.47, -0.04);
+      const tip = root
+        .clone()
+        .add(new V(cos(a) * 0.37, rnd(0.34, 0.87), sin(a) * 0.35));
+      f.beam(root, tip, 0.018, 0.006, 0x6f4431, 3);
+      for (let k = 0; k < 8; k++) {
+        const t = a + k * 2.4,
+          p = root.clone().lerp(tip, 0.37 + k * 0.09);
+        const mid = p.clone().add(new V(0.115 * cos(t), 0.084, 0.115 * sin(t))),
+          v = new V(-0.066 * sin(t), 0, 0.066 * cos(t));
+        f.quad(
+          p,
+          mid.clone().add(v),
+          mid.clone().add(new V(0.125 * cos(t), -0.031, 0.125 * sin(t))),
+          mid.clone().sub(v),
+          new C(k % 3 ? 0x72863d : 0x98833e),
+        );
+      }
+      if (j % 3 === 0)
+        f.beam(
+          tip,
+          tip.clone().add(new V(0, 0.068, 0)),
+          0.047,
+          0.033,
+          0x992f20,
+          5,
+        );
+    }
+  }
+  for (const [x, z] of [
+    [-18.1, 16.2],
+    [-16.8, 14.4],
+    [18.7, 10.8],
+    [-14.9, 6.1],
+  ]) {
+    for (let i = 0; i < 7; i++) {
+      const p = pos(x + rnd(-0.44, 0.42), z + rnd(-0.28, 0.28)),
+        r = rnd(0.045, 0.113);
+      const cap = p.clone().add(new V(0.03, r * 1.52, 0));
+      f.beam(p, cap, 0.026, 0.017, 0xccaf86, 4);
+      f.beam(
+        cap,
+        cap.clone().add(new V(0.01, r * 0.56, 0)),
+        r,
+        r * 0.52,
+        0xbb6933,
+        6,
+      );
+    }
+  }
+  for (const [i, { x, z, s, broad }] of bases.entries()) {
+    if (i % 2 || s < 0.64 || Math.abs(z) > 24 || Math.abs(x) > 28) continue;
+    for (let k = 0; k < 3; k++) {
+      const angle = x + k * 2.22,
+        r = s * rnd(0.51, 0.94);
+      const mid = pos(
+        x + cos(angle) * r * 0.52,
+        z + sin(angle) * r * 0.52,
+        0.043,
+      );
+      const end = pos(
+        x + cos(angle + 0.29) * r,
+        z + sin(angle + 0.29) * r,
+        -0.056,
+      );
+      f.beam(
+        pos(x, z, 0.23),
+        mid,
+        0.118 * s,
+        0.072 * s,
+        k ? 0x53412b : 0x57572e,
+        4,
+      );
+      f.beam(mid, end, 0.077 * s, 0.018, 0x544333, 4);
+      if (!broad) {
+        const q = pos(end.x + 0.14, end.z, 0.036);
+        f.beam(
+          q,
+          q.clone().add(new V(0.12, 0.056, 0.04)),
+          0.058,
+          0.019,
+          0x794320,
+          5,
+        );
+      }
+      if (k === 1)
+        f.beam(
+          end,
+          mid.clone().add(new V(0.39, -0.018, 0.21)),
+          0.023,
+          0.012,
+          0x513522,
+          4,
+        );
     }
   }
   f.mesh(extras, false);

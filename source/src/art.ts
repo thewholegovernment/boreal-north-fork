@@ -36,6 +36,35 @@ export function paper(wood = false) {
     );
     ctx.fill();
   }
+  if (wood)
+    separate(413, () => {
+      // Drag the grain around knots. Broken dark lines suggest hewn fibres.
+      for (let i = 0; i < 315; i++) {
+        const y = rnd(0, 512),
+          x = rnd(-90, 474);
+        ctx.strokeStyle = i % 5 ? "#351e10" : "#fffbe6";
+        ctx.globalAlpha = rnd(0.12, 0.49);
+        ctx.lineWidth = rnd(0.61, 2.9);
+        ctx.beginPath();
+        for (let j = 0; j < 32; j++) {
+          const u = x + j * 5;
+          ctx.lineTo(
+            u,
+            y +
+              Math.sin(0.058 * u + y * 0.06) * 2 +
+              18 * Math.exp(-(((u - 273) / 67) ** 2 + ((y - 198) / 38) ** 2)),
+          );
+        }
+        ctx.stroke();
+      }
+      for (let i = 1; i <= 5; i++) {
+        ctx.beginPath();
+        ctx.ellipse(267, 193, i * 6, i * 2.34, 0.08, 0, tau);
+        ctx.strokeStyle = "#503220";
+        ctx.globalAlpha = 0.6;
+        ctx.stroke();
+      }
+    });
   let map = new T.CanvasTexture(canvas);
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.colorSpace = T.SRGBColorSpace;
@@ -53,6 +82,7 @@ export const rough = paint(paper()),
   timber = paint(paper(true)),
   plain = paint();
 export class Batch {
+  finish: ((geo: T.BufferGeometry) => void)[] = [];
   p: number[] = [];
   c: number[] = [];
   uv: number[] = [];
@@ -79,6 +109,7 @@ export class Batch {
     ] as const)
       geo.setAttribute(k, new T.Float32BufferAttribute(arr, n));
     geo.computeVertexNormals();
+    for (const refine of this.finish) refine(geo);
     const mesh = new T.Mesh(geo, this.material);
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;
@@ -145,7 +176,21 @@ export class Batch {
       );
   }
 }
+export const bases: { x: number; z: number; s: number; broad: boolean }[] = [];
 export const obstacles: number[][] = [];
 export function block(x: number, z: number, r: number, d = r) {
   obstacles.push([x, z, r, d]);
+}
+
+export function reseed(value: number) {
+  seed = value;
+}
+export function separate(value: number, build: () => void) {
+  const previous = seed;
+  seed = value;
+  try {
+    build();
+  } finally {
+    seed = previous;
+  }
 }

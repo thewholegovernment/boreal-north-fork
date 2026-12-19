@@ -1,0 +1,70 @@
+{
+  "gpu": [
+    "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)",
+    {
+      "geometries": 105,
+      "textures": 7
+    }
+  ],
+  "start_s": 14.822,
+  "cabin": {
+    "stats": [
+      150,
+      324982
+    ],
+    "times": [
+      450,
+      465,
+      451
+    ],
+    "position": [
+      -8,
+      4
+    ]
+  },
+  "falls": {
+    "stats": [
+      134,
+      326224
+    ],
+    "times": [
+      930,
+      453,
+      404
+    ],
+    "position": [
+      6.2,
+      -10
+    ]
+  },
+  "forest-night": {
+    "stats": [
+      98,
+      306340
+    ],
+    "times": [
+      454,
+      494,
+      435
+    ],
+    "position": [
+      -19.2,
+      17
+    ]
+  },
+  "bridge": {
+    "stats": [
+      128,
+      329760
+    ],
+    "times": [
+      388,
+      469,
+      372
+    ],
+    "position": [
+      5,
+      5
+    ]
+  }
+}

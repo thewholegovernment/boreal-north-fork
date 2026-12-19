@@ -1,3 +1,4 @@
+import { soil } from "./litter";
 import * as T from "three";
 import {
   obstacles,
@@ -11,7 +12,6 @@ import {
   hypot,
   clamp,
   rnd,
-  rough,
 } from "./art";
 export const river = (z: number) =>
   3 + 2.6 * sin(z * 0.221 + 0.8) + 1.4 * cos(z * 0.39);
@@ -155,15 +155,16 @@ export function land() {
       .lerp(new C(0xabb051), a)
       .lerp(new C(0x493929), clamp((t - 1.3) * 0.17))
       .lerp(new C(0xc99961), clamp(0.55 - t * 1.32))
-      .lerp(new C(0x685242), clamp(1 - b));
-    c.multiplyScalar(rnd(0.83, 1.15) * (1 - shade[i]));
+      .lerp(new C(0x635042), clamp(1 - b));
+    c.multiplyScalar(rnd(0.83, 1.15) * (1 - shade[i] * 0.86));
     colors.push(c.r, c.g, c.b);
     p.setY(i, height(x, z));
   }
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
   // Reuse the continuous surface's normals across culling tile boundaries.
-  const index = g.index!;
+  const index = g.index!,
+    material = soil(river, width, path);
   for (let j = 0; j < 352; j += 44)
     for (let i = 0; i < 352; i += 44) {
       const tile = new T.BufferGeometry();
@@ -179,7 +180,7 @@ export function land() {
         new V(((i + 22) * 94) / 352 - 47, 2, ((j + 22) * 94) / 352 - 47),
         9.5,
       );
-      const m = new T.Mesh(tile, rough);
+      const m = new T.Mesh(tile, material);
       m.receiveShadow = true;
       world.add(m);
     }

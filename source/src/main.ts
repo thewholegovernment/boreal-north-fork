@@ -1,5 +1,5 @@
 import * as T from "three";
-import { world, V, C, clock, Batch } from "./art";
+import { world, V, C, clock, Batch, reseed } from "./art";
 import { land, pos, height } from "./land";
 import { touchMode, layout, touchControls, stage } from "./touch";
 const r = new T.WebGLRenderer({ antialias: !touchMode });
@@ -47,24 +47,38 @@ world.fog = new T.Fog(0xd4dacb, 47, 88);
 import { home, grove, tools } from "./home";
 import { water, cascade, riverDetail } from "./water";
 import { valley, mill } from "./valley";
+// Isolate generator streams at the original scene’s checkpoints.
+reseed(1086165681);
 home();
+reseed(1837837836);
 grove();
+reseed(1843069068);
 tools();
+reseed(-1806314566);
 water();
+reseed(-1831106312);
 valley();
+reseed(1741795132);
 mill();
+reseed(-1157941638);
 land();
 import { floor, understory } from "./floor";
+reseed(-404483268);
 floor();
+reseed(2003896280);
 cascade();
+reseed(-101148373);
 understory();
 import { hero, keys, walk, traveler, ground, pass } from "./walk";
 import { air, breeze } from "./air";
-import { extras } from "./floor";
+import { extras, grassDetail } from "./floor";
 import { glow } from "./home";
 import { batchTrees, cull, perimeter, treeDetail } from "./forest";
+reseed(-927481377);
 traveler();
+reseed(-537213606);
 air();
+reseed(1162777482);
 perimeter();
 batchTrees();
 const target = pos(-8, 4, 1.25);
@@ -84,7 +98,7 @@ function evening(dusk: boolean) {
   sun.color.set(dusk ? 0xff9961 : 0xffe0ad);
   sun.intensity = dusk ? 0.64 : 3.75;
   world.fog!.color.set(dusk ? 0x53749a : 0xcbd1c0);
-  glow.color.set(dusk ? 0xffbe50 : 0xffae51);
+  glow.color.set(dusk ? 0xffbe50 : 0xe2b87c);
 }
 function tick(time: number) {
   const dt = Math.min(0.055, (time - last) * 0.001);
@@ -123,6 +137,7 @@ function quality(low: boolean) {
   fast = low;
   treeDetail(low);
   riverDetail(low);
+  grassDetail(low);
   extras.visible = !low;
   resolution(low);
   const n = low ? 1024 : 3072;
@@ -176,12 +191,12 @@ if (review)
     walk,
     ground,
     keys,
-    view(key: string) {
+    view(key: string, at = 2.32) {
       const [x, z] = views[key];
       if (!pass(x, z)) console.error("blocked", key);
       hero.position.set(x, ground(x, z), z);
       evening(key == "dusk");
-      elapsed = 2.32;
+      elapsed = at;
       tick(last + 17);
       return [r.info.render.calls, r.info.render.triangles];
     },

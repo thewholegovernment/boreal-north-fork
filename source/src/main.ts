@@ -1,8 +1,9 @@
 import * as T from "three";
 import { world, V, C, clock, Batch } from "./art";
 import { land, pos, height } from "./land";
-const r = new T.WebGLRenderer({ antialias: true });
-document.body.appendChild(r.domElement);
+import { touchMode, layout, touchControls, stage } from "./touch";
+const r = new T.WebGLRenderer({ antialias: !touchMode });
+stage.appendChild(r.domElement);
 r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 r.shadowMap.autoUpdate = false;
@@ -10,8 +11,11 @@ r.shadowMap.needsUpdate = true;
 const camera = new T.OrthographicCamera(-10, 10, 10, -10, 0.1, 145);
 let size = 18;
 function resize() {
-  let a = innerWidth / innerHeight;
-  r.setSize(innerWidth, innerHeight);
+  layout();
+  const w = stage.clientWidth,
+    h = stage.clientHeight;
+  let a = w / h;
+  r.setSize(w, h);
   camera.left = -(camera.right = (size * a) / 2);
   camera.bottom = -(camera.top = size / 2);
   camera.updateProjectionMatrix();
@@ -140,7 +144,15 @@ onkeydown = (e) => {
   if (e.code === "Equal") zoom(-1);
   if (e.code === "Minus") zoom(1);
 };
-quality(new URLSearchParams(location.search).has("performance"));
+touchControls(
+  () => {
+    resize();
+    resolution(fast);
+  },
+  () => evening(!night),
+  zoom,
+);
+quality(touchMode || new URLSearchParams(location.search).has("performance"));
 evening(false);
 tick(0);
 const views: Record<string, number[]> = {
@@ -179,7 +191,7 @@ function resolution(low: boolean) {
   r.setPixelRatio(
     Math.min(
       devicePixelRatio,
-      low ? 0.74 : 1.5,
+      low ? (touchMode ? 1.16 : 0.74) : 1.5,
       Math.sqrt((low ? 840000 : 2500000) / (innerWidth * innerHeight)),
     ),
   );

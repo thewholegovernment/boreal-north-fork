@@ -1,10 +1,20 @@
 # Boreal · North Fork
 
-[Play in a desktop browser](https://thewholegovernment.github.io/boreal-north-fork/) · [Start in Performance mode](https://thewholegovernment.github.io/boreal-north-fork/?performance)
+[Play in a browser](https://thewholegovernment.github.io/boreal-north-fork/) · [Start in Performance mode](https://thewholegovernment.github.io/boreal-north-fork/?performance)
 
 ![Cabin clearing in autumn](shots/cabin.png)
 
 An autumn afternoon in a small 18th-century North American river valley. Follow the path across the bridge, bear left along the eastern bank to find the falls, or stay on the worn trail to the abandoned mill. Return to the clearing and switch to dusk. This is a visual exploration study. There are no survival systems or interiors.
+
+## Touch controls
+
+![Touch controls](shots/mobile.png)
+
+Phones and tablets automatically start in Performance mode. Drag the thumbstick to walk and hold **Run** with your other thumb to sprint. Use **−** and **+** to zoom. Tap the moon to switch between daylight and dusk.
+
+Tap **Landscape** to request fullscreen and landscape orientation. **Exit** returns to the normal view. If a mobile browser refuses orientation lock, the game rotates its canvas and touch input together. Browser bars may remain visible when native fullscreen is unavailable. On iPhone, use Safari → Share → Add to Home Screen and open the icon for more screen space. You can also [force touch controls](https://thewholegovernment.github.io/boreal-north-fork/?touch).
+
+## Keyboard and mouse
 
 | Control | Action |
 |---|---|

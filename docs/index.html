@@ -4,8 +4,138 @@
     <meta charset="utf-8" />
     <link rel="icon" href="data:," />
     <title>Boreal · North Fork</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#172828" />
     <style>
+      html,
+      body {
+        overscroll-behavior: none;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+      #stage.sideways {
+        inset: 0 auto auto 0;
+        width: 100dvh;
+        height: 100vw;
+        transform-origin: top left;
+        transform: translateX(100vw) rotate(90deg);
+      }
+      #controls {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        --pad: clamp(100px, 27vmin, 134px);
+        --left: max(21px, env(safe-area-inset-left));
+        --right: max(21px, env(safe-area-inset-right));
+        --top: max(12px, env(safe-area-inset-top));
+        --bottom: max(20px, env(safe-area-inset-bottom));
+      }
+      .sideways #controls {
+        --left: max(21px, env(safe-area-inset-top));
+        --right: max(21px, env(safe-area-inset-bottom));
+        --top: 14px;
+        --bottom: 20px;
+      }
+      button,
+      #stick {
+        touch-action: none;
+        pointer-events: auto;
+        display: grid;
+        place-items: center;
+        color: #fff4d8;
+        background: #1126209c;
+        border: 1px solid #fff6d890;
+        box-shadow: 0 2px 8px #121b163b;
+        border-radius: 50%;
+        padding: 0;
+        font: 600 13px system-ui;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      button:active,
+      button.pressed {
+        background: #f4cd87dd;
+        color: #13291c;
+      }
+      #stick {
+        position: absolute;
+        left: var(--left);
+        bottom: var(--bottom);
+        width: var(--pad);
+        height: var(--pad);
+        background: #162a233b;
+        box-shadow: inset 0 0 0 6px #202c1e42;
+      }
+      #stick span {
+        border-radius: 50%;
+        background: #fff2d78a;
+        border: 1.5px solid ivory;
+        width: 39%;
+        height: 39%;
+        box-shadow: 0 2px 7px #14251b55;
+      }
+      #run {
+        position: absolute;
+        bottom: calc(var(--bottom) + 9px);
+        right: var(--right);
+        height: 74px;
+        width: 74px;
+        font: 600 14px system-ui;
+        letter-spacing: 0.04em;
+      }
+      #bar {
+        position: absolute;
+        right: var(--right);
+        top: var(--top);
+        display: flex;
+        gap: 7px;
+      }
+      #expand {
+        display: flex;
+        gap: 8px;
+        border-radius: 30px;
+        padding-inline: 15px;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #scale {
+        position: absolute;
+        left: var(--left);
+        top: var(--top);
+        display: flex;
+        gap: 6px;
+      }
+      #scale button {
+        font: 22px system-ui;
+      }
+      pre {
+        z-index: 3;
+        pointer-events: none;
+      }
+
       body {
         margin: 0;
         background: #172828;
@@ -23,10 +153,38 @@
         display: block;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-B_b0m5St.js"></script>
+    <script type="module" crossorigin src="./assets/index-B3LP8A9b.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three-ZnjA51ZV.js">
   </head>
   <body>
-    <pre hidden></pre>
+    <main id="stage">
+      <pre hidden></pre>
+      <div id="controls" hidden>
+        <div id="stick" aria-label="Drag to walk"><span></span></div>
+        <button id="run" aria-label="Hold to run">Run</button>
+        <div id="scale">
+          <button id="far" aria-label="Zoom out">−</button>
+          <button id="near" aria-label="Zoom in">+</button>
+        </div>
+        <div id="bar">
+          <button id="light" aria-label="Toggle dusk">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M20.6 15.2A9.2 9.2 0 0 1 8.8 3.4a9.2 9.2 0 1 0 11.8 11.8Z"
+              />
+            </svg>
+          </button>
+          <button
+            id="expand"
+            aria-label="Toggle fullscreen landscape"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" /></svg
+            ><span>Landscape</span>
+          </button>
+        </div>
+      </div>
+    </main>
   </body>
 </html>

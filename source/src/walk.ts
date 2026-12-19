@@ -1,3 +1,4 @@
+import { stick } from "./touch";
 import * as T from "three";
 import {
   world,
@@ -131,11 +132,17 @@ export function pass(x: number, z: number) {
 }
 export function walk(dt: number, t: number) {
   const k = (code: string) => Number(keys.has(code));
-  const goal = new V(k("KeyD") - k("KeyA"), 0, k("KeyS") - k("KeyW"))
-    .normalize()
+  const goal = new V(
+    k("KeyD") - k("KeyA") + stick.x,
+    0,
+    k("KeyS") - k("KeyW") + stick.z,
+  )
+    .clampLength(0, 1)
     .applyAxisAngle(new V(0, 1, 0), Math.atan(0.51))
     .multiplyScalar(
-      keys.has("ShiftLeft") || keys.has("ShiftRight") ? 4.42 : 1.87,
+      stick.run || keys.has("ShiftLeft") || keys.has("ShiftRight")
+        ? 4.42
+        : 1.87,
     );
   speed.lerp(goal, 1 - Math.exp(-dt * 14));
   const p = hero.position;

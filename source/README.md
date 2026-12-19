@@ -2,7 +2,7 @@
 
 [Play in a desktop browser](https://thewholegovernment.github.io/boreal-north-fork/) · [Start in Performance mode](https://thewholegovernment.github.io/boreal-north-fork/?performance)
 
-![Cabin clearing in autumn](shots/cabin.png)
+![Cabin clearing in autumn](../shots/cabin.png)
 
 An autumn afternoon in a small 18th-century North American river valley. Follow the path across the bridge, bear left along the eastern bank to find the falls, or stay on the worn trail to the abandoned mill. Return to the clearing and switch to dusk. This is a visual exploration study. There are no survival systems or interiors.
 
@@ -56,7 +56,7 @@ The first playable review exposed hidden entrances and two camera marks in the b
 
 The PNGs below are unedited 1920×1080 WebGL captures. Each uses the same camera, terrain and assets as the default game.
 
-[Cabin](shots/cabin.png) · [Deep forest](shots/forest.png) · [Stream](shots/stream.png) · [Falls](shots/falls.png) · [Bridge](shots/bridge.png) · [Mill](shots/ruin.png) · [Fire at dusk](shots/dusk.png) · [Return trail](shots/trail.png) · [Rocky ridge](shots/ridge.png) · [Pond and homestead](shots/pond.png)
+[Cabin](../shots/cabin.png) · [Deep forest](../shots/forest.png) · [Stream](../shots/stream.png) · [Falls](../shots/falls.png) · [Bridge](../shots/bridge.png) · [Mill](../shots/ruin.png) · [Fire at dusk](../shots/dusk.png) · [Return trail](../shots/trail.png) · [Rocky ridge](../shots/ridge.png) · [Pond and homestead](../shots/pond.png)
 
 For repeatable checks start the production preview on port 4173. With Python Playwright and Chromium installed, run `python tools/review.py`. Set CHROMIUM to the browser executable if needed. The optional review mode freezes time between captures. It checks a 0.1-unit reachability grid from spawn, six blocked samples and a one-second walk, then writes the PNGs in shots. All ten marks were reachable.
 

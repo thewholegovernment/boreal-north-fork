@@ -58,7 +58,7 @@ The PNGs below are unedited 1920×1080 WebGL captures. Each uses the same camera
 
 [Cabin](shots/cabin.png) · [Deep forest](shots/forest.png) · [Stream](shots/stream.png) · [Falls](shots/falls.png) · [Bridge](shots/bridge.png) · [Mill](shots/ruin.png) · [Fire at dusk](shots/dusk.png) · [Return trail](shots/trail.png) · [Rocky ridge](shots/ridge.png) · [Pond and homestead](shots/pond.png)
 
-For repeatable checks start the production preview on port 4173. With Python Playwright and Chromium installed, run `python tools/review.py from source`. Set CHROMIUM to the browser executable if needed. The optional review mode freezes time between captures. It checks a 0.1-unit reachability grid from spawn, six blocked samples and a one-second walk, then writes the PNGs in shots. All ten marks were reachable.
+For repeatable checks, enter the source directory and start the production preview on port 4173. With Python Playwright and Chromium installed, run `python tools/review.py`. Set CHROMIUM to the browser executable if needed. The optional review mode freezes time between captures. It checks a 0.1-unit reachability grid from spawn, six blocked samples and a one-second walk, then writes the PNGs in shots. All ten marks were reachable.
 
 ## Measurements and limitations
 
